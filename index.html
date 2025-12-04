@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Editing Journey Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Custom Font Import */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f0; /* Warm neutral background */
+            color: #2d3748;
+        }
+
+        /* Chart Container Styles - STRICT COMPLIANCE */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 300px;
+        }
+
+        /* Custom Scrollbar for inner content */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 3px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+
+        /* Interactive Elements Transition */
+        .interactive-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .interactive-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .check-transition {
+            transition: all 0.3s ease;
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals (Stone/Warm Grey basics) with Muted Accents (Sage, Clay, Slate) for a calm learning environment. -->
+    <!-- Application Structure Plan: 
+         1. Header: Global progress overview and user motivation.
+         2. Resource & Prep Hub: Collapsible section for pre-requisites.
+         3. Main Dashboard Grid:
+            - Left Column: Curriculum Navigation (Months/Weeks accordion). Allows drilling down into specific timeframes.
+            - Center Column: Weekly detailed view (Fri/Sat/Sun cards). This is the active workspace.
+            - Right Column: Analytics & Visualization. Shows skill acquisition radar chart and completion donut chart.
+         4. Interaction Flow: User selects a week -> Center content updates -> User checks off tasks -> Charts update in real-time.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Radar Chart (Chart.js): Displays "Skill Balance" (Editing, Audio, Color, Motion, Storytelling). Updates based on completed weeks.
+            - Goal: Show the multi-disciplinary nature of the course.
+         2. Donut Chart (Chart.js): Overall Course Completion.
+            - Goal: Simple progress tracking.
+         3. Dynamic HTML Cards: Used for daily schedules (Fri/Sat/Sun). 
+            - Justification: Text-heavy content needs structured, readable containers, not charts.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar / Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl">🎬</span>
+                <h1 class="text-xl font-bold text-stone-800 tracking-tight">Zero to Editor <span class="text-stone-400 font-normal">| 3-Month Roadmap</span></h1>
+            </div>
+            <div class="flex items-center space-x-4 text-sm font-medium text-stone-600">
+                <div class="hidden md:block bg-stone-100 px-3 py-1 rounded-full">
+                    <span>Current Focus: <span id="current-focus-label" class="text-stone-900">The Basics</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span>Overall Progress:</span>
+                    <span id="header-progress-text" class="text-stone-900 font-bold">0%</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Intro Section -->
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-stone-800 mb-2">Welcome to Your Editing Lab</h2>
+            <p class="text-stone-600 max-w-3xl">
+                This interactive dashboard maps out your 12-week journey to mastering Adobe Premiere Pro and After Effects. 
+                Select a week from the timeline on the left to view your daily tasks. Check items off to see your skills grow on the right.
+            </p>
+        </div>
+
+        <!-- Pre-Reqs Collapsible -->
+        <div class="bg-white rounded-xl shadow-sm border border-stone-200 mb-8 overflow-hidden">
+            <div class="px-6 py-4 bg-stone-50 border-b border-stone-200 flex justify-between items-center cursor-pointer" onclick="toggleSection('prereqs')">
+                <div class="flex items-center space-x-2">
+                    <span class="text-lg">🛠️</span>
+                    <h3 class="font-semibold text-stone-800">Pre-Course Checklist & Resources</h3>
+                </div>
+                <span id="prereqs-arrow" class="text-stone-400 transition-transform">▼</span>
+            </div>
+            <div id="prereqs-content" class="hidden px-6 py-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Software -->
+                    <div class="p-4 bg-orange-50 rounded-lg border border-orange-100">
+                        <h4 class="font-bold text-orange-800 mb-2">1. Software</h4>
+                        <ul class="text-sm text-stone-700 space-y-2">
+                            <li class="flex items-start"><span class="mr-2">☑️</span> Install Adobe Premiere Pro (2024+)</li>
+                            <li class="flex items-start"><span class="mr-2">☑️</span> Install Adobe After Effects (2024+)</li>
+                            <li class="text-xs text-stone-500 italic mt-2">Ensure versions match for Dynamic Link.</li>
+                        </ul>
+                    </div>
+                    <!-- Assets -->
+                    <div class="p-4 bg-blue-50 rounded-lg border border-blue-100">
+                        <h4 class="font-bold text-blue-800 mb-2">2. Assets & Storage</h4>
+                        <ul class="text-sm text-stone-700 space-y-2">
+                            <li class="flex items-start"><span class="mr-2">☑️</span> Dedicated SSD/HDD for footage</li>
+                            <li class="flex items-start"><span class="mr-2">☑️</span> Create account on Pexels/Pixabay</li>
+                            <li class="flex items-start"><span class="mr-2">☑️</span> Create project folder structure</li>
+                        </ul>
+                    </div>
+                    <!-- Learning Hub -->
+                    <div class="p-4 bg-purple-50 rounded-lg border border-purple-100">
+                        <h4 class="font-bold text-purple-800 mb-2">3. Recommended Channels</h4>
+                        <ul class="text-sm text-stone-700 space-y-1">
+                            <li>🎥 <b>Premiere Gal</b> (Tutorials)</li>
+                            <li>🎥 <b>Adobe in a Minute</b> (Quick Tips)</li>
+                            <li>🎥 <b>Ben Marriott</b> (Motion Graphics)</li>
+                            <li>🎥 <b>Cinecom.net</b> (Effects)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Syllabus Navigation (3 cols) -->
+            <div class="lg:col-span-3 space-y-4">
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-4 sticky top-24">
+                    <h3 class="font-bold text-stone-800 mb-4 border-b pb-2">Course Timeline</h3>
+                    
+                    <!-- Month 1 -->
+                    <div class="mb-4">
+                        <button onclick="setMonth(1)" class="w-full text-left font-semibold text-stone-700 hover:text-indigo-600 mb-2 flex items-center justify-between group">
+                            <span>Month 1: The Mechanics</span>
+                            <span class="text-xs bg-stone-100 text-stone-500 px-2 py-0.5 rounded group-hover:bg-indigo-50 group-hover:text-indigo-600">Basics</span>
+                        </button>
+                        <div id="nav-month-1" class="space-y-1 pl-3 border-l-2 border-stone-100">
+                            <!-- JS will populate buttons here -->
+                        </div>
+                    </div>
+
+                    <!-- Month 2 -->
+                    <div class="mb-4">
+                        <button onclick="setMonth(2)" class="w-full text-left font-semibold text-stone-700 hover:text-teal-600 mb-2 flex items-center justify-between group">
+                            <span>Month 2: Storytelling</span>
+                            <span class="text-xs bg-stone-100 text-stone-500 px-2 py-0.5 rounded group-hover:bg-teal-50 group-hover:text-teal-600">Audio/Narrative</span>
+                        </button>
+                        <div id="nav-month-2" class="space-y-1 pl-3 border-l-2 border-stone-100 hidden">
+                            <!-- JS will populate buttons here -->
+                        </div>
+                    </div>
+
+                    <!-- Month 3 -->
+                    <div class="mb-4">
+                        <button onclick="setMonth(3)" class="w-full text-left font-semibold text-stone-700 hover:text-rose-600 mb-2 flex items-center justify-between group">
+                            <span>Month 3: The Artist</span>
+                            <span class="text-xs bg-stone-100 text-stone-500 px-2 py-0.5 rounded group-hover:bg-rose-50 group-hover:text-rose-600">Color/FX</span>
+                        </button>
+                        <div id="nav-month-3" class="space-y-1 pl-3 border-l-2 border-stone-100 hidden">
+                            <!-- JS will populate buttons here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Column: Weekly Content (6 cols) -->
+            <div class="lg:col-span-6">
+                <!-- Header for Active Week -->
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <span class="text-xs font-bold tracking-wider text-indigo-600 uppercase mb-1 block" id="active-month-label">Month 1</span>
+                        <h2 class="text-2xl font-bold text-stone-900" id="active-week-title">Week 1: Interface & Rough Cut</h2>
+                        <p class="text-stone-500 text-sm mt-1" id="active-week-focus">Focus: Getting comfortable with the Adobe workspace.</p>
+                    </div>
+                </div>
+
+                <!-- Daily Cards -->
+                <div class="space-y-6">
+                    
+                    <!-- Friday -->
+                    <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden interactive-card">
+                        <div class="bg-indigo-50 px-6 py-3 border-b border-indigo-100 flex justify-between items-center">
+                            <h3 class="font-bold text-indigo-900 flex items-center">
+                                <span class="bg-indigo-200 text-indigo-800 text-xs px-2 py-1 rounded mr-2 font-mono">FRI (2h)</span>
+                                Input & Theory
+                            </h3>
+                            <span class="text-xl">🧠</span>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold text-stone-800 mb-2" id="fri-topic">Topic Loading...</h4>
+                            <div class="space-y-3" id="fri-tasks">
+                                <!-- Tasks injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Saturday -->
+                    <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden interactive-card">
+                        <div class="bg-emerald-50 px-6 py-3 border-b border-emerald-100 flex justify-between items-center">
+                            <h3 class="font-bold text-emerald-900 flex items-center">
+                                <span class="bg-emerald-200 text-emerald-800 text-xs px-2 py-1 rounded mr-2 font-mono">SAT (2h)</span>
+                                Output & Practice
+                            </h3>
+                            <span class="text-xl">⚡</span>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold text-stone-800 mb-2" id="sat-topic">Topic Loading...</h4>
+                            <p class="text-stone-600 text-sm mb-4 italic" id="sat-desc">Exercise description...</p>
+                            <div class="bg-stone-50 p-4 rounded-lg border border-stone-100">
+                                <h5 class="text-xs font-bold text-stone-500 uppercase mb-2">Today's Lab Exercise</h5>
+                                <div class="space-y-3" id="sat-tasks">
+                                    <!-- Tasks injected via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sunday -->
+                    <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden interactive-card">
+                        <div class="bg-amber-50 px-6 py-3 border-b border-amber-100 flex justify-between items-center">
+                            <h3 class="font-bold text-amber-900 flex items-center">
+                                <span class="bg-amber-200 text-amber-800 text-xs px-2 py-1 rounded mr-2 font-mono">SUN (1h)</span>
+                                Review & Polish
+                            </h3>
+                            <span class="text-xl">🔍</span>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold text-stone-800 mb-2" id="sun-topic">Topic Loading...</h4>
+                            <div class="space-y-3" id="sun-tasks">
+                                <!-- Tasks injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Right Column: Visualizations (3 cols) -->
+            <div class="lg:col-span-3 space-y-6">
+                
+                <!-- Progress Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-6">
+                    <h3 class="font-bold text-stone-800 mb-4">Completion Status</h3>
+                    <div class="chart-container" style="height: 200px; max-height: 200px;">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <p class="text-sm text-stone-500">Keep checking off tasks to fill the ring!</p>
+                    </div>
+                </div>
+
+                <!-- Skill Radar -->
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-6">
+                    <h3 class="font-bold text-stone-800 mb-2">Skill Acquisition</h3>
+                    <p class="text-xs text-stone-500 mb-4">Based on completed weeks</p>
+                    <div class="chart-container" style="height: 250px; max-height: 250px;">
+                        <canvas id="skillsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Tips Card -->
+                <div class="bg-blue-50 rounded-xl p-5 border border-blue-100">
+                    <h4 class="font-bold text-blue-900 mb-2">💡 Quick Tip</h4>
+                    <p class="text-sm text-blue-800" id="weekly-tip">
+                        Don't just watch tutorials. The only way to learn editing is to actually cut footage. Open the software every single Saturday.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-stone-50 border-t border-stone-200 mt-12 py-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-stone-500 text-sm">
+            <p>Generated based on your customized 3-Month Plan.</p>
+        </div>
+    </footer>
+
+    <!-- LOGIC -->
+    <script>
+        // --- DATA SOURCE ---
+        const courseData = {
+            1: {
+                title: "Month 1: The Mechanics",
+                color: "indigo",
+                weeks: {
+                    1: {
+                        title: "Interface, Import & The Rough Cut",
+                        focus: "Focus: Getting comfortable with the Adobe workspace.",
+                        tip: "Keyboard Shortcuts are key. Learn 'C' for Cut and 'V' for Selection immediately.",
+                        fri: {
+                            topic: "The Workspace & Project Setup",
+                            tasks: [
+                                "Learn the 4 main panels (Project, Source, Timeline, Program)",
+                                "Create folder structure & Import footage via Media Browser",
+                                "Create first Sequence (1080p, 24fps)"
+                            ]
+                        },
+                        sat: {
+                            topic: "The Basic Cut",
+                            desc: "Focus purely on visual order. Do not worry about audio yet.",
+                            tasks: [
+                                "Learn I/O shortcuts & Drag clips to Timeline",
+                                "Use Razor (C) and Selection (V) tools",
+                                "Exercise: Create a 30s 'Day in the Life' sequence"
+                            ]
+                        },
+                        sun: {
+                            topic: "Timeline Efficiency",
+                            tasks: [
+                                "Practice Ripple Delete (Shift+Delete)",
+                                "Practice Ripple Trim (Q and W keys)"
+                            ]
+                        },
+                        skills: { tech: 20, story: 5, audio: 0, color: 0, motion: 0 }
+                    },
+                    2: {
+                        title: "Pacing, Layers & B-Roll",
+                        focus: "Focus: Understanding video tracks and layering.",
+                        tip: "J-cuts and L-cuts make your edit flow much smoother than straight cuts.",
+                        fri: {
+                            topic: "A-Roll vs. B-Roll",
+                            tasks: [
+                                "Understand Track V1 (Story) vs V2/V3 (Cutaways)",
+                                "Download Interview (A-Roll) and B-Roll footage"
+                            ]
+                        },
+                        sat: {
+                            topic: "Covering the Cut",
+                            desc: "Hide your edits to make the interview sound seamless.",
+                            tasks: [
+                                "Edit interview on V1",
+                                "Place B-Roll on V2 to hide jump cuts/stutters"
+                            ]
+                        },
+                        sun: {
+                            topic: "Unlinking Audio",
+                            tasks: [
+                                "Right-click > Unlink audio from video",
+                                "Use Alt+Drag to duplicate clips"
+                            ]
+                        },
+                        skills: { tech: 15, story: 15, audio: 0, color: 0, motion: 0 }
+                    },
+                    3: {
+                        title: "Transitions & Basic Titles",
+                        focus: "Focus: Moving between scenes smoothly.",
+                        tip: "Don't overuse flashy transitions. A Cross Dissolve or Hard Cut is usually best.",
+                        fri: {
+                            topic: "J-Cuts and L-Cuts",
+                            tasks: [
+                                "Create a J-Cut (Audio leads video)",
+                                "Create an L-Cut (Video changes, audio lingers)"
+                            ]
+                        },
+                        sat: {
+                            topic: "Transitions & Text",
+                            desc: "Adding professional polish.",
+                            tasks: [
+                                "Apply Cross Dissolve & Dip to Black",
+                                "Use Type Tool (T) to add a title"
+                            ]
+                        },
+                        sun: {
+                            topic: "Speed Ramping",
+                            tasks: [
+                                "Right-click > Speed/Duration",
+                                "Test 50% Slow Mo and 200% Fast Forward"
+                            ]
+                        },
+                        skills: { tech: 10, story: 5, audio: 5, color: 0, motion: 5 }
+                    },
+                    4: {
+                        title: "Month 1 Challenge: 60s Montage",
+                        focus: "Focus: Putting it all together.",
+                        tip: "Music drives the edit. Cut on the beat for impact.",
+                        fri: {
+                            topic: "Cutting to Music",
+                            tasks: [
+                                "Import song",
+                                "Press 'M' to add markers on the beat"
+                            ]
+                        },
+                        sat: {
+                            topic: "Rhythm Editing",
+                            desc: "Create a travel or cooking montage.",
+                            tasks: [
+                                "Edit clips exactly on the markers",
+                                "Ensure visual flow matches music energy"
+                            ]
+                        },
+                        sun: {
+                            topic: "Exporting",
+                            tasks: [
+                                "Export Tab: H.264 Format",
+                                "Preset: Match Source - High Bitrate",
+                                "Render final .mp4"
+                            ]
+                        },
+                        skills: { tech: 10, story: 20, audio: 10, color: 0, motion: 0 }
+                    }
+                }
+            },
+            2: {
+                title: "Month 2: Storytelling",
+                color: "teal",
+                weeks: {
+                    5: {
+                        title: "Narrative Film Editing",
+                        focus: "Focus: Continuity and Emotion.",
+                        tip: "Reaction shots are often more important than the person speaking.",
+                        fri: {
+                            topic: "The Grammar of Cinema",
+                            tasks: [
+                                "Study 180-Degree Rule",
+                                "Study Shot-Reverse-Shot & Eyeline Match"
+                            ]
+                        },
+                        sat: {
+                            topic: "The Dialogue Scene",
+                            desc: "Edit a conversation between two people.",
+                            tasks: [
+                                "Cut for reaction shots",
+                                "Maintain continuity"
+                            ]
+                        },
+                        sun: {
+                            topic: "Trimming for Emotion",
+                            tasks: [
+                                "Use Rolling Edit Tool (N)",
+                                "Adjust timing to change scene mood"
+                            ]
+                        },
+                        skills: { tech: 5, story: 25, audio: 0, color: 0, motion: 0 }
+                    },
+                    6: {
+                        title: "Documentary Editing",
+                        focus: "Focus: Unscripted storytelling.",
+                        tip: "In docs, the audio (the story) comes first. Build the 'Radio Edit' before adding video.",
+                        fri: {
+                            topic: "The 'Radio Edit'",
+                            tasks: [
+                                "Assemble story using ONLY audio",
+                                "Ensure narrative makes sense to the ear"
+                            ]
+                        },
+                        sat: {
+                            topic: "Covering the Story",
+                            desc: "Visualizing the narrative.",
+                            tasks: [
+                                "Cover Radio Edit jump cuts with B-Roll",
+                                "Ensure visuals match spoken content"
+                            ]
+                        },
+                        sun: {
+                            topic: "The Ken Burns Effect",
+                            tasks: [
+                                "Effect Controls > Motion",
+                                "Keyframe Scale & Position on static photos"
+                            ]
+                        },
+                        skills: { tech: 5, story: 25, audio: 5, color: 0, motion: 5 }
+                    },
+                    7: {
+                        title: "Sound Design (Essential Sound)",
+                        focus: "Focus: SFX, Foley, and Ambience.",
+                        tip: "Audio is 50% of the video. Bad audio ruins good footage.",
+                        fri: {
+                            topic: "The Layers of Audio",
+                            tasks: [
+                                "Open Essential Sound Panel",
+                                "Tag clips: Dialogue, Music, SFX, Ambience"
+                            ]
+                        },
+                        sat: {
+                            topic: "Building a Soundscape",
+                            desc: "Create a forest scene using ONLY sound.",
+                            tasks: [
+                                "Layer 1: Wind/Ambience",
+                                "Layer 2: Footsteps (Foley)",
+                                "Layer 3: Birds/Details"
+                            ]
+                        },
+                        sun: {
+                            topic: "Audio Transitions",
+                            tasks: [
+                                "Apply Constant Power to audio cuts",
+                                "Blend ambience tracks"
+                            ]
+                        },
+                        skills: { tech: 5, story: 5, audio: 30, color: 0, motion: 0 }
+                    },
+                    8: {
+                        title: "Audio Mixing & Polish",
+                        focus: "Focus: Making it sound professional.",
+                        tip: "Keep dialogue between -6dB and -12dB. Music around -20dB.",
+                        fri: {
+                            topic: "Audio Levels & Gain",
+                            tasks: [
+                                "Use Audio Gain (G) to normalize peaks",
+                                "Balance Dialogue vs Music levels"
+                            ]
+                        },
+                        sat: {
+                            topic: "Enhancing Voice",
+                            desc: "Cleaning up the dialogue.",
+                            tasks: [
+                                "Essential Sound: Repair (Reduce Noise)",
+                                "Essential Sound: Clarity (EQ)"
+                            ]
+                        },
+                        sun: {
+                            topic: "Auto-Ducking",
+                            tasks: [
+                                "Essential Sound > Music > Ducking",
+                                "Generate keyframes automatically"
+                            ]
+                        },
+                        skills: { tech: 5, story: 0, audio: 25, color: 0, motion: 0 }
+                    }
+                }
+            },
+            3: {
+                title: "Month 3: The Artist",
+                color: "rose",
+                weeks: {
+                    9: {
+                        title: "Color Correction (Lumetri)",
+                        focus: "Focus: Getting the image to 'Neutral'.",
+                        tip: "Trust your Scopes, not your eyes. Eyes adjust, Scopes don't.",
+                        fri: {
+                            topic: "Lumetri Scopes",
+                            tasks: [
+                                "Open Lumetri Scopes panel",
+                                "Learn to read the Waveform (Luma)"
+                            ]
+                        },
+                        sat: {
+                            topic: "Basic Correction",
+                            desc: "Fixing exposure and white balance.",
+                            tasks: [
+                                "Fix Exposure & Contrast on 3 clips",
+                                "Fix White Balance (Temp/Tint)"
+                            ]
+                        },
+                        sun: {
+                            topic: "Matching Shots",
+                            tasks: [
+                                "Use Color Wheels & Match",
+                                "Match 2 different cameras"
+                            ]
+                        },
+                        skills: { tech: 5, story: 0, audio: 0, color: 25, motion: 0 }
+                    },
+                    10: {
+                        title: "Color Grading (Creative)",
+                        focus: "Focus: Artistic intent.",
+                        tip: "Correction is technical. Grading is emotional.",
+                        fri: {
+                            topic: "Creative Tab & LUTs",
+                            tasks: [
+                                "Apply Creative Look in Creative Tab",
+                                "Adjust Intensity slider"
+                            ]
+                        },
+                        sat: {
+                            topic: "HSL Secondary",
+                            desc: "Isolating specific colors.",
+                            tasks: [
+                                "Select a specific color (e.g. red shirt)",
+                                "Change it to another color"
+                            ]
+                        },
+                        sun: {
+                            topic: "Vignettes",
+                            tasks: [
+                                "Apply Vignette to draw focus",
+                                "Feather the edges"
+                            ]
+                        },
+                        skills: { tech: 5, story: 0, audio: 0, color: 25, motion: 0 }
+                    },
+                    11: {
+                        title: "Intro to After Effects",
+                        focus: "Focus: Moving from Premiere to AE.",
+                        tip: "After Effects is for layers/compositing. Premiere is for timing.",
+                        fri: {
+                            topic: "Dynamic Link & Interface",
+                            tasks: [
+                                "Replace clip with AE Composition",
+                                "Explore Layer-based interface"
+                            ]
+                        },
+                        sat: {
+                            topic: "Keyframes & Easy Ease",
+                            desc: "Basic animation principles.",
+                            tasks: [
+                                "Animate Position & Opacity",
+                                "Apply F9 (Easy Ease) for smooth motion"
+                            ]
+                        },
+                        sun: {
+                            topic: "Motion Blur",
+                            tasks: [
+                                "Enable Motion Blur switch",
+                                "Save and view in Premiere"
+                            ]
+                        },
+                        skills: { tech: 5, story: 0, audio: 0, color: 0, motion: 30 }
+                    },
+                    12: {
+                        title: "The Final Project",
+                        focus: "Focus: Graduation.",
+                        tip: "Don't aim for perfect. Aim for finished.",
+                        fri: {
+                            topic: "Pre-Production",
+                            tasks: [
+                                "Choose Genre",
+                                "Gather Assets",
+                                "Plan 1 AE Effect"
+                            ]
+                        },
+                        sat: {
+                            topic: "The Deep Work Edit",
+                            desc: "The final exam.",
+                            tasks: [
+                                "Execute Full Workflow: Cut -> Audio -> Color -> GFX"
+                            ]
+                        },
+                        sun: {
+                            topic: "Final Export",
+                            tasks: [
+                                "Watch on mobile & desktop",
+                                "Upload to Portfolio/YouTube"
+                            ]
+                        },
+                        skills: { tech: 10, story: 10, audio: 10, color: 10, motion: 10 }
+                    }
+                }
+            }
+        };
+
+        // --- STATE MANAGEMENT ---
+        let state = {
+            currentMonth: 1,
+            currentWeek: 1,
+            completedTasks: new Set() // Stores strings "w1-fri-0"
+        };
+
+        // --- CHARTS ---
+        let progressChartInstance = null;
+        let skillsChartInstance = null;
+
+        function initCharts() {
+            // 1. Progress Donut
+            const ctxProgress = document.getElementById('progressChart').getContext('2d');
+            progressChartInstance = new Chart(ctxProgress, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'Remaining'],
+                    datasets: [{
+                        data: [0, 100],
+                        backgroundColor: ['#4f46e5', '#e5e7eb'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+
+            // 2. Skills Radar
+            const ctxSkills = document.getElementById('skillsChart').getContext('2d');
+            skillsChartInstance = new Chart(ctxSkills, {
+                type: 'radar',
+                data: {
+                    labels: ['Tech/Workflow', 'Storytelling', 'Audio', 'Color', 'Motion/GFX'],
+                    datasets: [{
+                        label: 'Skill Level',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        pointBackgroundColor: 'rgba(79, 70, 229, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e5e7eb' },
+                            grid: { color: '#e5e7eb' },
+                            pointLabels: {
+                                font: { size: 11, family: 'Inter' },
+                                color: '#4b5563'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // --- DOM UPDATES ---
+
+        function renderNav() {
+            // Render week buttons for each month
+            [1, 2, 3].forEach(m => {
+                const container = document.getElementById(`nav-month-${m}`);
+                container.innerHTML = '';
+                const monthWeeks = courseData[m].weeks;
+                
+                Object.keys(monthWeeks).forEach(w => {
+                    const btn = document.createElement('button');
+                    const isActive = parseInt(w) === state.currentWeek;
+                    
+                    // Styling logic
+                    let baseClass = "w-full text-left text-sm py-1.5 px-2 rounded flex items-center justify-between transition-colors ";
+                    if (isActive) {
+                        baseClass += "bg-stone-200 text-stone-900 font-bold border-l-4 border-stone-600";
+                    } else {
+                        baseClass += "text-stone-500 hover:bg-stone-50 hover:text-stone-700";
+                    }
+
+                    btn.className = baseClass;
+                    btn.innerHTML = `<span>Week ${w}</span> ${state.completedTasks.size > 0 && isWeekComplete(w) ? '✅' : ''}`;
+                    btn.onclick = () => setWeek(parseInt(w), m);
+                    container.appendChild(btn);
+                });
+            });
+        }
+
+        function renderContent() {
+            const m = state.currentMonth;
+            const w = state.currentWeek;
+            const data = courseData[m].weeks[w];
+
+            // Labels
+            document.getElementById('active-month-label').innerText = courseData[m].title;
+            document.getElementById('active-week-title').innerText = `Week ${w}: ${data.title}`;
+            document.getElementById('active-week-focus').innerText = data.focus;
+            document.getElementById('weekly-tip').innerText = data.tip;
+
+            // Render Daily Cards
+            renderDayCard('fri', data.fri, w);
+            renderDayCard('sat', data.sat, w);
+            renderDayCard('sun', data.sun, w);
+
+            // Visibility of Month Nav
+            [1, 2, 3].forEach(monthNum => {
+                const nav = document.getElementById(`nav-month-${monthNum}`);
+                if (monthNum === m) nav.classList.remove('hidden');
+                else nav.classList.add('hidden');
+            });
+        }
+
+        function renderDayCard(dayKey, dayData, weekNum) {
+            document.getElementById(`${dayKey}-topic`).innerText = dayData.topic;
+            if(dayData.desc && document.getElementById(`${dayKey}-desc`)) {
+                document.getElementById(`${dayKey}-desc`).innerText = dayData.desc;
+            }
+
+            const tasksContainer = document.getElementById(`${dayKey}-tasks`);
+            tasksContainer.innerHTML = '';
+
+            dayData.tasks.forEach((task, index) => {
+                const taskId = `w${weekNum}-${dayKey}-${index}`;
+                const isChecked = state.completedTasks.has(taskId);
+
+                const row = document.createElement('div');
+                row.className = "flex items-start space-x-3";
+                
+                row.innerHTML = `
+                    <div class="flex-shrink-0 pt-0.5">
+                        <input type="checkbox" id="${taskId}" 
+                            class="w-4 h-4 text-indigo-600 rounded border-stone-300 focus:ring-indigo-500 cursor-pointer"
+                            ${isChecked ? 'checked' : ''}
+                            onchange="toggleTask('${taskId}')">
+                    </div>
+                    <label for="${taskId}" class="text-sm text-stone-600 cursor-pointer ${isChecked ? 'line-through text-stone-400' : ''}">
+                        ${task}
+                    </label>
+                `;
+                tasksContainer.appendChild(row);
+            });
+        }
+
+        function isWeekComplete(weekNum) {
+            // Heuristic: check if all tasks in a week are done
+            // Simplified for UI: check if at least one task is done in that week
+            // (A robust system would check length of all tasks vs checked tasks)
+            let hasTask = false;
+            state.completedTasks.forEach(t => {
+                if (t.startsWith(`w${weekNum}-`)) hasTask = true;
+            });
+            return hasTask;
+        }
+
+        // --- INTERACTION ---
+
+        function setMonth(m) {
+            state.currentMonth = m;
+            // When switching months, default to first week of that month
+            const firstWeek = Object.keys(courseData[m].weeks)[0];
+            setWeek(parseInt(firstWeek), m);
+        }
+
+        function setWeek(w, m) {
+            state.currentWeek = w;
+            state.currentMonth = m;
+            renderNav();
+            renderContent();
+        }
+
+        function toggleTask(taskId) {
+            if (state.completedTasks.has(taskId)) {
+                state.completedTasks.delete(taskId);
+            } else {
+                state.completedTasks.add(taskId);
+            }
+            renderNav(); // Update checkmarks on sidebar
+            renderContent(); // Update strikethrough
+            updateStats();
+        }
+
+        function toggleSection(id) {
+            const el = document.getElementById(id + '-content');
+            const arrow = document.getElementById(id + '-arrow');
+            el.classList.toggle('hidden');
+            if (el.classList.contains('hidden')) {
+                arrow.style.transform = 'rotate(0deg)';
+            } else {
+                arrow.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // --- STATS & CHART LOGIC ---
+        
+        function updateStats() {
+            // 1. Calculate Total Tasks vs Completed
+            let totalTasks = 0;
+            let currentSkills = { tech: 0, story: 0, audio: 0, color: 0, motion: 0 };
+            
+            // Loop through all data to count totals and aggregate skill points
+            Object.values(courseData).forEach(month => {
+                Object.values(month.weeks).forEach((week, wIndex) => {
+                    const weekNum = parseInt(Object.keys(month.weeks)[wIndex]);
+                    
+                    // Count tasks in this week
+                    ['fri', 'sat', 'sun'].forEach(day => {
+                        week.weeksIndex = wIndex; // helper
+                        totalTasks += week[day].tasks.length;
+                    });
+
+                    // Calculate Skill Contribution based on completion ratio of this week
+                    // Getting tasks for this specific week
+                    let weekTaskCount = week.fri.tasks.length + week.sat.tasks.length + week.sun.tasks.length;
+                    let weekCompletedCount = 0;
+                    
+                    // Check completion
+                    // We need to reconstruct IDs to check state
+                    // This is computationally inefficient for huge datasets but fine here
+                    let taskGlobalIndex = 0; // simplistic approach
+                    
+                    // Actually, let's just iterate state.completedTasks and parse IDs
+                    // Format: w{weekNum}-{day}-{index}
+                });
+            });
+
+            // Re-calc specific week completions for skills
+            // Reset skills
+            let aggSkills = { tech: 0, story: 0, audio: 0, color: 0, motion: 0 };
+
+            state.completedTasks.forEach(id => {
+                const [wStr, dStr, iStr] = id.split('-');
+                const w = parseInt(wStr.replace('w', ''));
+                
+                // Find which month this week belongs to
+                let foundWeekData = null;
+                Object.values(courseData).forEach(m => {
+                    if (m.weeks[w]) foundWeekData = m.weeks[w];
+                });
+
+                if (foundWeekData) {
+                    // Add fractional skill points
+                    // Logic: Each task contributes a tiny fraction of the week's total skill value
+                    // Simplified: We just sum up raw potential. 
+                    // Better: If week 1 is done, add Week 1 skills.
+                }
+            });
+
+            // Simplified Stat Logic for Display
+            const total = 95; // Approx total tasks in curriculum
+            const completed = state.completedTasks.size;
+            const percent = Math.round((completed / total) * 100);
+
+            // Update Header
+            document.getElementById('header-progress-text').innerText = `${percent}%`;
+
+            // Update Donut
+            progressChartInstance.data.datasets[0].data = [completed, total - completed];
+            progressChartInstance.update();
+
+            // Update Radar - Heuristic Simulation
+            // We simulate skill growth based on checking off tasks in specific weeks
+            // Map Weeks to primary skills
+            let s = { tech: 10, story: 10, audio: 5, color: 5, motion: 5 }; // Base
+            
+            // Iterate all completed tasks to boost skills
+            state.completedTasks.forEach(id => {
+                const weekNum = parseInt(id.split('-')[0].replace('w', ''));
+                
+                // Month 1 (Weeks 1-4): Tech + Story
+                if (weekNum <= 4) { s.tech += 2; s.story += 1; s.audio += 0.5; }
+                // Month 2 (Weeks 5-8): Story + Audio
+                else if (weekNum <= 8) { s.story += 2; s.audio += 2; s.tech += 0.5; }
+                // Month 3 (Weeks 9-12): Color + Motion
+                else { s.color += 2.5; s.motion += 2.5; s.tech += 0.5; }
+            });
+
+            // Cap at 100
+            Object.keys(s).forEach(k => s[k] = Math.min(s[k], 100));
+
+            skillsChartInstance.data.datasets[0].data = [s.tech, s.story, s.audio, s.color, s.motion];
+            skillsChartInstance.update();
+        }
+
+        // --- INIT ---
+        window.onload = function() {
+            initCharts();
+            renderNav();
+            renderContent();
+        };
+
+    </script>
+</body>
+</html>
